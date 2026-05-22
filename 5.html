@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>青年志愿者服务部 · 沉浸式招新</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent: #ffcc00;
+            --btn-bg: rgba(255, 255, 255, 0.08);
+            --btn-hover: #ffcc00;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; 
+            background: var(--bg-color); 
+            color: var(--text-primary); 
+            height: 100vh; width: 100vw; 
+            overflow: hidden; 
+            display: flex; flex-direction: column;
+        }
+
+        /* ========== 通用过渡类 ========== */
+        .fade-enter { opacity: 0; transform: translateY(10px); animation: fadeUp 0.6s ease forwards; }
+        @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+        /* ========== 首页 ========== */
+        #home {
+            flex: 1; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; text-align: center;
+            padding: 40px; transition: opacity 0.5s;
+        }
+        #home h1 { font-size: 32px; color: var(--accent); margin-bottom: 16px; letter-spacing: 2px; }
+        #home p { font-size: 16px; line-height: 1.8; color: var(--text-secondary); max-width: 300px; margin-bottom: 50px; }
+        .primary-btn {
+            padding: 16px 56px; font-size: 18px; font-weight: bold;
+            background: var(--accent); color: #000; border: none; border-radius: 50px;
+            cursor: pointer; transition: transform 0.15s; letter-spacing: 1px;
+        }
+        .primary-btn:active { transform: scale(0.96); }
+
+        /* ========== 游戏主界面（Flex三段式布局，永不重叠） ========== */
+        #game { display: none; flex: 1; flex-direction: column; height: 100vh; }
+
+        /* 顶部场景标签 */
+        #scene-tag {
+            padding: 20px 24px 10px; font-size: 13px; color: var(--accent);
+            letter-spacing: 3px; text-transform: uppercase; opacity: 0.8;
+            min-height: 44px;
+        }
+
+        /* 中间对话区（自适应撑满剩余空间） */
+        #dialogue-area {
+            flex: 1; padding: 10px 24px 20px; overflow-y: auto;
+            font-size: 18px; line-height: 2; letter-spacing: 0.5px;
+            display: flex; align-items: flex-end; /* 文字从底部开始堆叠 */
+        }
+        #text-content { min-height: 24px; word-break: break-word; }
+
+        /* 打字机光标 */
+        .cursor::after {
+            content: '▍'; color: var(--accent); margin-left: 2px;
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* 底部选项区（固定高度，独立于对话区） */
+        #choices-area {
+            padding: 16px 24px calc(20px + var(--safe-bottom));
+            background: linear-gradient(to top, var(--bg-color) 60%, transparent);
+            display: flex; flex-direction: column; gap: 12px;
+            min-height: 80px; /* 占位防止跳动 */
+        }
+        .choice-btn {
+            width: 100%; padding: 18px 20px;
+            background: var(--btn-bg); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; color: var(--text-primary);
+            font-size: 16px; line-height: 1.5; text-align: left;
+            cursor: pointer; transition: all 0.2s;
+            opacity: 0; animation: fadeUp 0.4s ease forwards;
+        }
+        .choice-btn:nth-child(1) { animation-delay: 0.1s; }
+        .choice-btn:nth-child(2) { animation-delay: 0.2s; }
+        .choice-btn:nth-child(3) { animation-delay: 0.3s; }
+        .choice-btn:hover, .choice-btn:active {
+            background: var(--btn-hover); color: #000; border-color: var(--btn-hover);
+        }
+
+        /* 反应气泡 */
+        #reaction {
+            position: fixed; top: 20px; right: 20px;
+            padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: bold;
+            color: #333; opacity: 0; transform: translateY(-10px);
+            transition: all 0.4s ease; z-index: 50; pointer-events: none;
+        }
+        #reaction.show { opacity: 1; transform: translateY(0); }
+
+        /* ========== 弹窗 ========== */
+        #modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92); z-index: 100;
+            justify-content: center; align-items: center;
+            padding: 30px; text-align: center;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        #modal-overlay.visible { opacity: 1; }
+        #modal-overlay h2 { font-size: 28px; color: var(--accent); margin-bottom: 16px; }
+        #modal-overlay p { font-size: 17px; line-height: 1.9; color: var(--text-secondary); margin-bottom: 36px; max-width: 400px; }
+
+        /* 招新落地页 */
+        #recruit-page {
+            display: none; position: fixed; inset: 0; background: var(--bg-color); z-index: 200;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 30px;
+        }
+        #recruit-page h2 { color: var(--accent); font-size: 28px; margin-bottom: 12px; }
+        #recruit-page .qr-box {
+            width: 180px; height: 180px; background: var(--card-bg); border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 24px 0; color: var(--text-secondary); font-size: 14px; border: 1px dashed rgba(255,255,255,0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 首页 -->
+    <div id="home">
+        <h1>🕊️ 青年志愿者服务部</h1>
+        <p>用脚步丈量温情，用行动温暖社会。<br>你，准备好迎接挑战了吗？</p>
+        <button class="primary-btn" onclick="Game.start()">开始挑战</button>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="game">
+        <div id="scene-tag"></div>
+        <div id="dialogue-area"><span id="text-content" class="cursor"></span></div>
+        <div id="choices-area"></div>
+        <div id="reaction"></div>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div id="modal-overlay">
+        <div>
+            <h2 id="m-title"></h2>
+            <p id="m-text"></p>
+            <button class="primary-btn" id="m-btn"></button>
+        </div>
+    </div>
+
+    <!-- 招新页 -->
+    <div id="recruit-page">
+        <h2>🎉 挑战完成！</h2>
+        <p style="color:var(--text-secondary);margin-bottom:8px;">加入我们，成为更专业的志愿者</p>
+        <div class="qr-box">替换为二维码图片</div>
+        <p style="font-size:13px;color:#666;margin-top:8px;">或搜索微信号：Volunteer2024</p>
+        <button class="primary-btn" style="margin-top:32px;font-size:15px;padding:14px 44px;" onclick="location.reload()">重新体验</button>
+    </div>
+
+<script>
+/**
+ * ============================================================
+ *  游戏数据
+ * ============================================================
+ */
+const STAGES = [
+    // ---- 第1关：垃圾分类 ----
+    {
+        tag: '第一关 · 阳光社区',
+        steps: [
+            { t: 'text', c: '周六上午，蝉鸣刺耳，空气闷热。' },
+            { t: 'text', c: '你穿着红马甲站在垃圾站旁，手心全是汗。' },
+            { t: 'text', c: '学长说："去那边转转，提醒一下居民分类就行。"' },
+            { t: 'text', c: '这时，一位大爷径直走向错误的垃圾桶……' },
+            { t: 'text', c: '眼看剩菜就要倒进「可回收物」桶，你决定——' },
+            { t: 'choice', opts: [
+                { label: 'A. 快步上前礼貌科普', next: 1 },
+                { label: 'B. 默默跟在身后等他走', next: 2 },
+                { label: 'C. 大喊："大爷！别扔！"', next: 3 }
+            ]}
+        ]
+    },
+    { steps: [ // 1-A
+        { t: 'text', c: '你快步上前，露出真诚的微笑："爷爷您好，剩菜是厨余垃圾，应该扔进绿色桶哦~"' },
+        { t: 'react', c: '大爷皱眉', bg: '#ff9800' },
+        { t: 'text', c: '大爷停下脚步，掏了掏耳朵："啥？你说啥？我听不见！"' },
+        { t: 'text', c: '周围遛弯的居民投来目光，你感觉脸颊发烫……' },
+        { t: 'choice', opts: [
+            { label: 'A. 提高音量，指着垃圾桶大声解释', next: 4 },
+            { label: 'B. 尴尬笑笑，默默把垃圾捡出来', next: 5 }
+        ]}
+    ]},
+    { steps: [ // 1-B
+        { t: 'text', c: '你假装看风景，悄悄跟在大爷身后。' },
+        { t: 'react', c: '大爷哼曲走远', bg: '#4caf50' },
+        { t: 'text', c: '大爷走远后，你看着那袋剩菜，叹了口气。' },
+        { t: 'text', c: '你默默把垃圾捡出来重新分类。虽然没人看见，但心里有种说不出的滋味。' },
+        { t: 'result', key: 'end1_neutral' }
+    ]},
+    { steps: [ // 1-C
+        { t: 'text', c: '你冲上前大喊："大爷！您不能这么扔！"' },
+        { t: 'react', c: '大爷吓了一跳', bg: '#f44336' },
+        { t: 'text', c: '垃圾袋破了，剩菜撒了一地。' },
+        { t: 'text', c: '"现在的年轻人怎么这么凶！"大爷瞪了你一眼，转身就走。' },
+        { t: 'result', key: 'end1_bad' }
+    ]},
+    { steps: [ // 1-A1
+        { t: 'text', c: '你深吸一口气，提高音量："爷爷！剩菜要扔进绿桶！不是这个！"' },
+        { t: 'react', c: '大爷恍然大悟', bg: '#4caf50' },
+        { t: 'text', c: '大爷拍拍脑门："哎呀！老了记性不好，谢谢你啊小伙子！"' },
+        { t: 'text', c: '他重新分类了垃圾，还朝你竖起大拇指。' },
+        { t: 'result', key: 'end1_good' }
+    ]},
+    { steps: [ // 1-A2
+        { t: 'text', c: '你尴尬地笑了笑，等大爷走远后默默把垃圾捡出来重新分类。' },
+        { t: 'react', c: '小朋友在看你', bg: '#2196f3' },
+        { t: 'text', c: '一个小朋友拉着妈妈的手说："妈妈你看，那个哥哥在捡垃圾。"' },
+        { t: 'text', c: '你脸红了，但心里却莫名踏实了一些。' },
+        { t: 'result', key: 'end1_neutral' }
+    ]},
+
+    // ---- 第2关：敬老院 ----
+    {
+        tag: '第二关 · 敬老院',
+        steps: [
+            { t: 'text', c: '周日下午，活动室里很安静。' },
+            { t: 'text', c: '李奶奶拉着你的手，又在讲那个抗美援朝的故事。' },
+            { t: 'text', c: '这已经是第三遍了。' },
+            { t: 'text', c: '你看着奶奶浑浊却真诚的眼睛，心里想——' },
+            { t: 'choice', opts: [
+                { label: 'A. 耐心倾听，追问细节', next: 7 },
+                { label: 'B. 假装听讲，眼神游离', next: 8 },
+                { label: 'C. 借口去洗手间躲清静', next: 9 }
+            ]}
+        ]
+    },
+    { steps: [ // 2-A
+        { t: 'text', c: '你调整坐姿，认真看着奶奶："奶奶，当时您害怕吗？"' },
+        { t: 'react', c: '奶奶眼眶湿润', bg: '#e91e63' },
+        { t: 'text', c: '"怕啊……但想着国家，就不怕了。"' },
+        { t: 'text', c: '奶奶紧紧握住你的手，像握着失散多年的亲人。' },
+        { t: 'result', key: 'end2_good' }
+    ]},
+    { steps: [ // 2-B
+        { t: 'text', c: '你点点头，眼睛却盯着墙上的时钟。' },
+        { t: 'react', c: '奶奶眼神黯淡', bg: '#9e9e9e' },
+        { t: 'text', c: '奶奶停了下来："孩子，你是不是嫌奶奶烦了？"' },
+        { t: 'text', c: '你慌忙解释，但她已经转过头去，不再说话了。' },
+        { t: 'result', key: 'end2_bad' }
+    ]},
+    { steps: [ // 2-C
+        { t: 'text', c: '你站起来："奶奶，我去趟洗手间。"' },
+        { t: 'react', c: '奶奶失望低头', bg: '#9e9e9e' },
+        { t: 'text', c: '奶奶轻轻点了点头，眼神里满是失落。' },
+        { t: 'text', c: '透过玻璃窗，你看到她一个人坐在那里，背影那么孤单……' },
+        { t: 'result', key: 'end2_bad' }
+    ]},
+
+    // ---- 第3关：马拉松 ----
+    {
+        tag: '第三关 · 马拉松起点',
+        steps: [
+            { t: 'text', c: '人山人海，广播嘈杂。' },
+            { t: 'text', c: '一位选手满头大汗冲过来："志愿者！检录口在哪？我要迟到了！"' },
+            { t: 'text', c: '你脑子一片空白，因为你也不太确定……' },
+            { t: 'choice', opts: [
+                { label: 'A. 凭直觉指路', next: 11 },
+                { label: 'B. 带他去问裁判', next: 12 },
+                { label: 'C. 愣在原地不知所措', next: 13 }
+            ]}
+        ]
+    },
+    { steps: [ // 3-A
+        { t: 'text', c: '你指着左边："那边！应该是那边！"' },
+        { t: 'react', c: '选手半信半疑', bg: '#ff9800' },
+        { t: 'text', c: '五分钟后，他气喘吁吁跑回来："不对啊！那边没有！"' },
+        { t: 'text', c: '你愧疚地看着他，不知道说什么好。' },
+        { t: 'result', key: 'end3_neutral' }
+    ]},
+    { steps: [ // 3-B
+        { t: 'text', c: '你拉住他："跟我来，我带您问裁判！"' },
+        { t: 'react', c: '选手松了口气', bg: '#4caf50' },
+        { t: 'text', c: '你们一路跑到裁判台确认了位置。' },
+        { t: 'text', c: '选手感激地握着你的手："谢谢你！差点误事！"' },
+        { t: 'result', key: 'end3_good' }
+    ]},
+    { steps: [ // 3-C
+        { t: 'text', c: '你愣在原地，大脑一片空白。' },
+        { t: 'react', c: '选手急得跺脚', bg: '#ff5722' },
+        { t: 'text', c: '"快点啊！要来不及了！"' },
+        { t: 'text', c: '最后选手骂了一句，自己跑去找了。' },
+        { t: 'result', key: 'end3_bad' }
+    ]}
+];
+
+const RESULTS = {
+    end1_good:     { title: '🌟 第一关通关', text: '志愿不仅是热情，更是沟通的情商。用耐心化解尴尬，用微笑传递温暖。' },
+    end1_neutral:  { title: '🌟 第一关通关', text: '默默付出也是一种美，但敢于发声更能影响他人。你的行动虽小，却也在发光。' },
+    end1_bad:      { title: '🌟 第一关通关', text: '好心办坏事，沟通方式往往比动机更重要。学会换位思考，才能避免好意变伤害。' },
+    end2_good:     { title: '🌟 第二关通关', text: '陪伴是最长情的告白，专注是最好的礼物。你的倾听，就是给老人最好的慰藉。' },
+    end2_bad:      { title: '🌟 第二关通关', text: '敷衍的陪伴不如真诚的拒绝。用心感受他人的需要，才能提供真正的帮助。' },
+    end3_good:     { title: '🏆 全部通关！', text: '专业是应对突发状况的底气。冷静思考、寻求支援，才是真正的志愿者素养。' },
+    end3_neutral:  { title: '🏆 全部通关！', text: '勇气可嘉，但专业更重要。承认不知道并不可耻，及时求助才是明智之举。' },
+    end3_bad:      { title: '🏆 全部通关！', text: '不知所措时，寻求帮助也是专业的一部分。别让慌乱掩盖了你的责任心。' }
+};
+
+// 关卡跳转映射
+const NEXT_LEVEL_MAP = { 1: 6, 2: 10 };
+
+/**
+ * ============================================================
+ *  渲染引擎（彻底重写，杜绝一切重叠问题）
+ * ============================================================
+ */
+const Game = (() => {
+    let stageIdx = 0;
+    let stepIdx = 0;
+    let timer = null;
+
+    // DOM 引用
+    const $ = id => document.getElementById(id);
+    const el = {
+        home: $('home'), game: $('game'),
+        tag: $('scene-tag'), text: $('text-content'),
+        choices: $('choices-area'), reaction: $('reaction'),
+        modal: $('modal-overlay'), mTitle: $('m-title'),
+        mText: $('m-text'), mBtn: $('m-btn'), recruit: $('recruit-page')
+    };
+
+    // ✅ 安全清除定时器
+    const clearTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+
+    // ✅ 核心：完全重置文本节点（销毁重建，物理隔绝残留）
+    const resetText = () => {
+        clearTimer();
+        const parent = el.text.parentNode;
+        const fresh = document.createElement('span');
+        fresh.id = 'text-content';
+        fresh.className = 'cursor';
+        parent.replaceChild(fresh, el.text);
+        el.text = fresh;
+    };
+
+    // ✅ 逐字打字机（仅操作 textContent，零HTML解析）
+    const typewrite = (str, done) => {
+        resetText();
+        let i = 0;
+        const tick = () => {
+            if (i < str.length) {
+                el.text.textContent += str[i++];
+                timer = setTimeout(tick, 45);
+            } else {
+                el.text.classList.remove('cursor');
+                timer = setTimeout(done, 500);
+            }
+        };
+        tick();
+    };
+
+    // 显示反应气泡
+    const showReact = (text, bg) => {
+        el.reaction.textContent = text;
+        el.reaction.style.background = bg || '#fff';
+        el.reaction.classList.add('show');
+        timer = setTimeout(() => {
+            el.reaction.classList.remove('show');
+            stepIdx++;
+            run();
+        }, 1800);
+    };
+
+    // ✅ 渲染选项（每次清空重建，带入场动画）
+    const renderChoices = (opts) => {
+        el.choices.innerHTML = '';
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.textContent = opt.label;
+            btn.onclick = () => {
+                clearTimer();
+                resetText();
+                el.choices.innerHTML = '';
+                stageIdx = opt.next;
+                loadStage(stageIdx);
+            };
+            el.choices.appendChild(btn);
+        });
+    };
+
+    // 显示结果弹窗
+    const showResult = (key) => {
+        const r = RESULTS[key];
+        if (!r) return;
+        const currentLevel = STAGES[stageIdx]?.tag ? parseInt(STAGES[stageIdx].tag.match(/第(.)关/)?.[1]) : 
+                             (key.startsWith('end3') ? 3 : key.startsWith('end2') ? 2 : 1);
+        const isLast = currentLevel >= 3;
+
+        el.mTitle.textContent = r.title;
+        el.mText.textContent = r.text;
+        el.mBtn.textContent = isLast ? '加入我们' : '下一关';
+        el.mBtn.onclick = () => {
+            el.modal.classList.remove('visible');
+            setTimeout(() => {
+                el.modal.style.display = 'none';
+                if (isLast) { showRecruit(); return; }
+                const next = NEXT_LEVEL_MAP[currentLevel];
+                if (next !== undefined) loadStage(next);
+                else showRecruit();
+            }, 300);
+        };
+        el.modal.style.display = 'flex';
+        requestAnimationFrame(() => el.modal.classList.add('visible'));
+    };
+
+    // 执行当前步骤
+    const run = () => {
+        const stage = STAGES[stageIdx];
+        if (!stage?.steps || stepIdx >= stage.steps.length) return;
+        const step = stage.steps[stepIdx];
+
+        switch (step.t) {
+            case 'text':
+                typewrite(step.c, () => { stepIdx++; run(); });
+                break;
+            case 'choice':
+                renderChoices(step.opts);
+                break;
+            case 'react':
+                showReact(step.c, step.bg);
+                break;
+            case 'result':
+                timer = setTimeout(() => showResult(step.key), 600);
+                break;
+            default:
+                stepIdx++; run();
+        }
+    };
+
+    // 加载关卡
+    const loadStage = (idx) => {
+        if (idx < 0 || idx >= STAGES.length) { showRecruit(); return; }
+        clearTimer(); resetText();
+        el.choices.innerHTML = '';
+        el.reaction.classList.remove('show');
+
+        const stage = STAGES[idx];
+        if (stage.tag) {
+            el.tag.textContent = stage.tag;
+            el.tag.classList.remove('fade-enter');
+            void el.tag.offsetWidth; // 触发重排以重启动画
+            el.tag.classList.add('fade-enter');
+        }
+
+        stageIdx = idx;
+        stepIdx = 0;
+        run();
+    };
+
+    // 招新页
+    const showRecruit = () => {
+        el.game.style.display = 'none';
+        el.modal.style.display = 'none';
+        el.recruit.style.display = 'flex';
+    };
+
+    // 公开接口
+    return {
+        start() {
+            el.home.style.opacity = '0';
+            setTimeout(() => {
+                el.home.style.display = 'none';
+                el.game.style.display = 'flex';
+                loadStage(0);
+            }, 500);
+        }
+    };
+})();
+</script>
+</body>
+</html>
